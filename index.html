@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Brawl Stars Leaderboard</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: radial-gradient(circle, #1e2a78, #000);
+  color: white;
+  text-align: center;
+}
+
+h1 {
+  color: #ffd93b;
+  margin-top: 20px;
+}
+
+input, button {
+  padding: 10px;
+  margin: 5px;
+  border-radius: 10px;
+  border: none;
+}
+
+button {
+  background: #ffcc00;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:hover {
+  transform: scale(1.05);
+}
+
+.card {
+  background: #222;
+  margin: 10px auto;
+  width: 320px;
+  padding: 12px;
+  border-radius: 12px;
+  transition: 0.2s;
+}
+
+.card:hover {
+  transform: scale(1.05);
+}
+
+.vsBox {
+  display: none;
+  margin-top: 30px;
+}
+
+.vs {
+  font-size: 60px;
+  color: red;
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.row {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🏆 Brawl Leaderboard</h1>
+
+<input id="tag" placeholder="Enter TAG" />
+<button onclick="addPlayer()">➕ Add</button>
+
+<div id="list"></div>
+
+<div class="vsBox" id="vsBox">
+  <h2>⚔️ VS</h2>
+  <div class="row">
+    <div class="card" id="p1"></div>
+    <div class="vs">VS</div>
+    <div class="card" id="p2"></div>
+  </div>
+</div>
+
+<script>
+const API = "https://chronicle-mercury-cord-ericsson.trycloudflare.com";
+
+let players = JSON.parse(localStorage.getItem("players") || "[]");
+
+// =====================
+function save() {
+  localStorage.setItem("players", JSON.stringify(players));
+}
+
+// =====================
+function power(p) {
+  return (p.trophies || 0) + (p.wins || 0) * 5;
+}
+
+// =====================
+async function addPlayer() {
+  const tag = document.getElementById("tag").value.trim();
+  if (!tag) return;
+
+  const r = await fetch(`${API}/player/${tag}`);
+  const d = await r.json();
+
+  if (!d.name) {
+    alert("Invalid TAG");
+    return;
+  }
+
+  players.push({
+    tag,
+    name: d.name,
+    trophies: d.trophies || 0,
+    wins: d.wins || 0
+  });
+
+  save();
+  render();
+}
+
+// =====================
+function render() {
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+
+  players
+    .sort((a,b)=>power(b)-power(a))
+    .forEach((p,i)=>{
+
+      list.innerHTML += `
+        <div class="card">
+          <h3>${p.name}</h3>
+          <p>🏆 ${p.trophies}</p>
+          <p>⚡ ${power(p)}</p>
+          <button onclick="vs(${i})">⚔️ VS</button>
+        </div>
+      `;
+    });
+}
+
+// =====================
+function vs(i) {
+  const p1 = players[i];
+  const p2i = prompt("Second player index:");
+  const p2 = players[p2i];
+
+  if (!p2) return;
+
+  const a = power(p1);
+  const b = power(p2);
+
+  let win = "Tie";
+  if (a > b) win = p1.name;
+  else if (b > a) win = p2.name;
+
+  document.getElementById("vsBox").style.display = "block";
+
+  document.getElementById("p1").innerHTML = `
+    <h3>${p1.name}</h3>
+    <p>🏆 ${p1.trophies}</p>
+    <p>⚡ ${a}</p>
+  `;
+
+  document.getElementById("p2").innerHTML = `
+    <h3>${p2.name}</h3>
+    <p>🏆 ${p2.trophies}</p>
+    <p>⚡ ${b}</p>
+  `;
+
+  setTimeout(()=>alert("🏆 Winner: " + win), 300);
+}
+
+render();
+</script>
+
+</body>
+</html>
